@@ -1,0 +1,11 @@
+{
+    "name": "rafkaalf/script",
+    "autoload": {
+        "psr-4": {
+            "Rafkaalf\\Script\\": "src/"
+        }
+    },
+    "require": {
+        "vlucas/phpdotenv": "^5.6"
+    }
+}
