@@ -1,6 +1,6 @@
 <?php
 // =====================================================
-// BERKAH LAUNDRY - Konfigurasi Database
+// BERKAH LAUNDRY - Konfigurasi Database (FIXED SAFE)
 // =====================================================
 
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -8,34 +8,53 @@ require_once __DIR__ . '/../vendor/autoload.php';
 use Dotenv\Dotenv;
 
 /* =========================
-   DOTENV SAFE LOAD
+   SAFE ENV LOADER
 ========================= */
-if (file_exists(dirname(__DIR__) . '/.env')) {
-    $dotenv = Dotenv::createImmutable(dirname(__DIR__));
-    $dotenv->safeLoad();
+$envPath = dirname(__DIR__) . '/.env';
+
+if (file_exists($envPath)) {
+    try {
+        $dotenv = Dotenv::createImmutable(dirname(__DIR__));
+        $dotenv->safeLoad();
+    } catch (Exception $e) {
+        // kalau dotenv gagal, lanjut manual fallback
+        error_log("Dotenv error: " . $e->getMessage());
+    }
 }
 
 /* =========================
-   DEFINE ENV (SAFE MODE)
+   SAFE ENV ACCESS (FIX IMPORTANT)
+   $_ENV DI DOCKER SERING KOSONG
 ========================= */
-define('DB_HOST', $_ENV['DB_HOST'] ?? 'localhost');
-define('DB_USER', $_ENV['DB_USER'] ?? 'root');
-define('DB_PASS', $_ENV['DB_PASS'] ?? '');
-define('DB_NAME', $_ENV['DB_NAME'] ?? '');
-define('DB_PORT', $_ENV['DB_PORT'] ?? '3306');
+function env($key, $default = null) {
+    if (isset($_ENV[$key]) && $_ENV[$key] !== '') return $_ENV[$key];
+    if (getenv($key) !== false) return getenv($key);
+    return $default;
+}
 
-define('APP_NAME', $_ENV['APP_NAME'] ?? 'Berkah Laundry');
-define('APP_VERSION', $_ENV['APP_VERSION'] ?? '1.0.0');
-define('APP_URL', rtrim($_ENV['APP_URL'] ?? 'http://localhost', '/'));
+/* =========================
+   DEFINE CONFIG
+========================= */
+define('DB_HOST', env('DB_HOST', 'localhost'));
+define('DB_USER', env('DB_USER', 'root'));
+define('DB_PASS', env('DB_PASS', ''));
+define('DB_NAME', env('DB_NAME', ''));
+define('DB_PORT', env('DB_PORT', '3306'));
+
+define('APP_NAME', env('APP_NAME', 'Berkah Laundry'));
+define('APP_VERSION', env('APP_VERSION', '1.0.0'));
+define('APP_URL', rtrim(env('APP_URL', 'http://localhost'), '/'));
 
 define('QR_DIR', dirname(__DIR__) . '/qr/');
 define('QR_URL', APP_URL . '/qr/');
 
 /* =========================
-   CORS HEADER (FIXED SAFE)
+   CORS (SAFE FOR LOCAL + DEPLOY)
 ========================= */
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Credentials: true');
+$allowedOrigin = APP_URL ?: '*';
+
+header("Access-Control-Allow-Origin: $allowedOrigin");
+header("Access-Control-Allow-Credentials: true");
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
@@ -93,7 +112,7 @@ function getDB(): PDO {
 }
 
 /* =========================
-   FUNCTIONS (TIDAK DIUBAH)
+   FUNCTIONS (UNCHANGED)
 ========================= */
 
 function cekLogin(): bool {
